@@ -25,6 +25,36 @@ curl \
  --data-raw '{"deviceId": "${YOUR_DEVICE_ID}", "data": {"key1":"value1"}}'
 ```
 
+## Socket.IO
+
+Emit data to event `'create', 'data-lake'`
+
+Example
+```js
+socket.emit('create', 'data-lake', {
+  "deviceId": "$YOUR_DEVICE_ID",
+  "data": {
+    "key1": "value1"
+  }
+});
+```
+
+## WebSocket
+
+You must know to connect websocket to socket.io directly. [this is a basic solution](https://stackoverflow.com/questions/29604563/websocket-client-to-socket-io) and you can send message to event `'create', 'data-lake'`.
+
+Example
+```js
+ws.send('42' + JSON.stringify(['create', 'data-lake', {
+  "deviceId": "$YOUR_DEVICE_ID",
+  "data": {
+    "key1": "value1"
+  }
+}]));
+```
+> **Note:** Read engine.io docs.
+
+
 ## MQTT
 
 > **Note:** This protocol is under development. You cannot access it now.
