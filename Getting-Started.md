@@ -1,3 +1,20 @@
+# Authentication
+
+## HTTP
+
+Include secret key to header when make a request. [read](#http-1)
+
+## Socket.IO
+
+Make this request after socket is connected
+
+```js
+socket.emit('create', 'authentication', {
+  "strategy": "deviceKey",
+  "data": "$YOUR_DEVICE_KEY"
+});
+```
+
 # Post data to server
 
 ## Body Format
@@ -5,10 +22,27 @@
 {
  "deviceId": "$YOUR_DEVICE_ID",
  "data": {
+  "timestamp": 1605018763,
   "stringKey": "value1",
   "booleanKey": true,
   "numericKey": 34.2
  }
+}
+```
+
+## Response
+```json
+{
+ "_id": "DATA_ID",
+ "deviceId": "$YOUR_DEVICE_ID",
+ "data": {
+  "timestamp": 1605018763,
+  "stringKey": "value1",
+  "booleanKey": true,
+  "numericKey": 34.2
+ },
+ "created_at": "TIME_IN_ISO_FORMAT",
+ "updated_at": "2020-11-10T14:35:16.395Z"
 }
 ```
 
@@ -20,14 +54,18 @@ cURL Example
 ```bash
 curl \
  --header 'Content-Type: application/json' \
- --header 'x-access-token: ${YOUR_ACCESS_TOKEN}' \
+ --header 'x-device-key: ${YOUR_DEVICE_KEY}' \
+
+ # or use access token
+ # --header 'x-access-token: ${YOUR_ACCESS_TOKEN}' \
+
  --request POST 'http://ovor.harusnyasihbisa.com/data-lake' \
  --data-raw '{"deviceId": "${YOUR_DEVICE_ID}", "data": {"key1":"value1"}}'
 ```
 
 ## Socket.IO
 
-Emit data to event `'create', 'data-lake'`
+Emit data to event `'create', 'data-lake'`. You need to [authenticate](#authentication) before make this request.
 
 Example
 ```js
@@ -83,6 +121,8 @@ ws.send('42' + JSON.stringify(['create', 'data-lake', {
 ### ESP8266
 
 Use latest [arduinoWebsocket](https://github.com/Links2004/arduinoWebSockets) library for websocket connection and [ArduinoJSON](https://github.com/bblanchon/ArduinoJson) to easy build json data.
+
+Example to make [socketio emit](#socketio-1) format with json
 
 ```cpp
 // Please read https://github.com/Links2004/arduinoWebSockets/blob/master/examples/esp8266/WebSocketClientSocketIO/WebSocketClientSocketIO.ino
