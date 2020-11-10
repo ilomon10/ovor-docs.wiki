@@ -75,3 +75,40 @@ ws.send('42' + JSON.stringify(['create', 'data-lake', {
 ```
 
 > **Note:** Authenticate when you connected to broker
+
+## Microcontroller
+
+> **Node:** Example on Arduino framework
+
+### ESP8266
+
+Use latest [arduinoWebsocket](https://github.com/Links2004/arduinoWebSockets) library for websocket connection and [ArduinoJSON](https://github.com/bblanchon/ArduinoJson) to easy build json data.
+
+```cpp
+// Please read https://github.com/Links2004/arduinoWebSockets/blob/master/examples/esp8266/WebSocketClientSocketIO/WebSocketClientSocketIO.ino
+
+// create JSON message for Socket.IO (event)
+DynamicJsonDocument doc(1024);
+JsonArray array = doc.to<JsonArray>();
+        
+// add evnet name
+// Hint: socket.on('create', 'data-lake',....
+array.add("create");
+array.add("data-lake");
+
+// add payload (parameters) for the event
+JsonObject param1 = array.createNestedObject();
+param1["deviceId"] = "$YOUR_DEVICE_ID";
+
+JsonObject data = param1.createNestedObject("data");
+data["stringKey"] = "value1";
+data["booleanKey"] = true;
+data["numberKey"] = 34.2;
+
+// JSON to String (serializion)
+String output;
+serializeJson(doc, output);
+
+// Send event        
+socketIO.sendEVENT(output);
+```
