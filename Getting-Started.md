@@ -71,36 +71,29 @@ void loop() {
 
 ```
 
-
 Change url to `ovor.maesalab.net` with path `/data-lake`
 
 ```diff
-
 - const char server[]     = "vsh.pp.ua";
 - const char resource[]   = "/TinyGSM/logo.txt";
 - const char port         = 443;
 + const char server[]     = "ovor.maesalab.net";
 + const char resource[]   = "/data-lake";
 + const char port         = 80;
-
 ```
 
 then add your device key to parameter `x-device-key`, you can get from device page.
 
 ```diff
-
 + const char server[]     = "ovor.maesalab.net";
 - const char resource[]   = "/data-lake";
 + const char resource[]   = "/data-lake?x-device-key=$YOUR_DEVICE_KEY";
 + const char port         = 80;
-
 ```
 
 Now we setup http post request
-
 ```cpp
 void loop() {
-  
   // Connect to network
   if (!modem.isNetworkConnected()) {
     SERIALMON.print("Waiting for network...");
@@ -128,7 +121,6 @@ void loop() {
   }
 
   // Send data
-  
   int err = http.post(resource, "application/json", data);
   if(err != 0) {
     SERIALMON.println(F("failed to connect"));
@@ -267,6 +259,119 @@ void loop() {
 }
 ```
 
+# Example
+
+## Ethernet Shield
+
+Write initial code:
+
+```cpp
+#include <Ethernet.h>
+#include <EthernetClient.h>
+
+EthernetClient client;
+
+uint8_t pinSensor = A0;
+long value = 0;
+
+byte mac[] = {
+  0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED
+};
+
+void setup() {
+  pinMode(pinSensor, INPUT);
+  Serial.begin(9600);
+  while (!Serial) {
+    ; // wait for serial port to connect. Needed for native USB port only
+  }
+  Serial.println("Initialize Ethernet with DHCP:");
+  while(Ethernet.begin(mac) == 0) {
+    ;
+  }
+  Serial.print("  DHCP assigned IP ");
+  Serial.println(Ethernet.localIP());
+  delay(2000);
+}
+
+void loop() {
+  long raw = analogRead(pinSensor);
+  value = (raw * 100) / 1024;
+}
+
+```
+
+Setup http request:
+
+```cpp
+#include <Ethernet.h>
+#include <EthernetClient.h>
+#include <ArduinoHttpClient.h>
+
+EthernetClient client;
+
+uint8_t pinSensor = A0;
+long value = 0;
+
+byte mac[] = {
+  0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED
+};
+
+const char hostname[] = "ovor.maesalab.net";
+const char path[] = "/data-lake?x-device-key=$YOUT_DEVICE_KEY";
+
+HttpClient http(client, hostname);
+
+Timer<5> timer;
+
+void setup() {
+  pinMode(pinSensor, INPUT);
+  Serial.begin(9600);
+  while (!Serial) {
+    ; // wait for serial port to connect. Needed for native USB port only
+  }
+  Serial.println("Initialize Ethernet with DHCP:");
+  while(Ethernet.begin(mac) == 0) {
+    ;
+  }
+  Serial.print("  DHCP assigned IP ");
+  Serial.println(Ethernet.localIP());
+  delay(2000);
+  timer.every((1000L * 30L), httpRequest);
+  timer.every(1000L, collectData);
+}
+
+void loop() {
+  long raw = analogRead(pinSensor);
+  value = (raw * 100) / 1024;
+  
+  int err = 0;
+
+  String data = "{ \"data\": {\"intensitas_hujan\":";
+          data += value;
+          data += "} }";
+
+  Serial.println(data);
+  
+  err = http.post(path,  "application/json", data);
+  if(err == 0) {
+    Serial.println("Request OK");
+    err = http.responseStatusCode();
+    if(err >= 0) {
+      Serial.print("Got status code");
+      Serial.println(err);
+    } else {    
+      Serial.print("Getting response failed: ");
+      Serial.println(err);
+    }
+  } else {
+    Serial.print("Connect failed: ");
+    Serial.println(err);
+  }
+  http.stop();
+  return true;
+}
+
+```
 
 # Authentication
 
