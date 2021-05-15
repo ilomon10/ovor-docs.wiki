@@ -1,3 +1,273 @@
+# GSM Module
+
+Read basic usage SIM800l [here](https://lastminuteengineers.com/sim800l-gsm-module-arduino-tutorial/)
+
+In this example we use Arduino Nano and SIM800l for communication. Thanks to [vshymanskyy](https://github.com/vshymanskyy/TinyGSM) for TinyGSM library that can be controll many GSM modems, use AT Commands.
+
+Write initial code setup:
+
+```cpp
+#include <Arduino.h>
+#include <SoftwareSerial.h>
+
+SoftwareSerial SIM(5,6);
+
+#define TINY_GSM_USE_GPRS true
+
+const char apn[]        = "YourAPN";
+const char gprsUser[]   = "";
+const char gprsPass[]   = "";
+
+const char server[]     = "vsh.pp.ua";
+const char resource[]   = "/TinyGSM/logo.txt";
+const char port         = 443;
+
+#include <TinyGsmClient.h>
+#include <ArduinoHttpClient.h>
+
+TinyGsm        modem(SIM);
+
+TinyGsmClient client(modem);
+HttpClient    http(client, server, port);
+
+void setup() {
+  SERIALMON.begin(9600);
+  delay(10);
+  
+  SIM.begin(19200);
+  delay(6000);
+
+  SERIALMON.println("Initializing modem...");
+  modem.init();
+}
+
+void loop() {
+
+  if (!modem.isNetworkConnected()) {
+    SERIALMON.print("Waiting for network...");
+    if (!modem.waitForNetwork()) {
+      SERIALMON.println("fail");
+      delay(10000);
+      return true;
+    }
+    SERIALMON.println("success");
+  }
+
+  if (!modem.isGprsConnected()) {
+    SERIALMON.print(F("Connecting to "));
+    SERIALMON.print(apn);
+    if (!modem.gprsConnect(apn, gprsUser, gprsPass)) {
+      SERIALMON.println(" fail");
+      delay(10000);
+      return true;
+    }
+    SERIALMON.println(" success");
+    IPAddress local = modem.localIP();
+    SERIALMON.print("Local IP:");
+    SERIALMON.println(local);
+  }
+
+}
+
+```
+
+
+Change url to `ovor.maesalab.net` with path `/data-lake`
+
+```diff
+
+- const char server[]     = "vsh.pp.ua";
+- const char resource[]   = "/TinyGSM/logo.txt";
+- const char port         = 443;
++ const char server[]     = "ovor.maesalab.net";
++ const char resource[]   = "/data-lake";
++ const char port         = 80;
+
+```
+
+then add your device key to parameter `x-device-key`, you can get from device page.
+
+```diff
+
++ const char server[]     = "ovor.maesalab.net";
+- const char resource[]   = "/data-lake";
++ const char resource[]   = "/data-lake?x-device-key=$YOUR_DEVICE_KEY";
++ const char port         = 80;
+
+```
+
+Now we setup http post request
+
+```cpp
+void loop() {
+  
+  // Connect to network
+  if (!modem.isNetworkConnected()) {
+    SERIALMON.print("Waiting for network...");
+    if (!modem.waitForNetwork()) {
+      SERIALMON.println("fail");
+      delay(10000);
+      return;
+    }
+    SERIALMON.println("success");
+  }
+
+  // Activate GPRS
+  if (!modem.isGprsConnected()) {
+    SERIALMON.print(F("Connecting to "));
+    SERIALMON.print(apn);
+    if (!modem.gprsConnect(apn, gprsUser, gprsPass)) {
+      SERIALMON.println(" fail");
+      delay(10000);
+      return;
+    }
+    SERIALMON.println(" success");
+    IPAddress local = modem.localIP();
+    SERIALMON.print("Local IP:");
+    SERIALMON.println(local);
+  }
+
+  // Send data
+  
+  int err = http.post(resource, "application/json", data);
+  if(err != 0) {
+    SERIALMON.println(F("failed to connect"));
+    delay(10000);
+    return;
+  }
+
+  int status = http.responseStatusCode();
+  SERIALMON.print(F("Response status code: "));
+  SERIALMON.println(status);
+}
+```
+
+data format to be post
+
+```json
+{
+  "data": {
+    "$FIELD_1": "$VALUE",
+    "$FIELD_2": "$VALUE",
+    "$FIELD_n": "$VALUE"
+  }
+}
+```
+
+```diff
+...
+
+    SERIALMON.println(" success");
+    IPAddress local = modem.localIP();
+    SERIALMON.print("Local IP:");
+    SERIALMON.println(local);
+  }
+
+  // Send data
++  String data = "{ \"data\": { \"current\": 0.3, \"voltage\": 12 }";
+  // OR
++  String  data = "{";
++          data +=   "\"data\": {";
++          data +=     "\"current\":"; data += 0.3; data += ",";
++          data +=     "\"voltage\":"; data += 12;
++          data +=   "}";
++          data += "}";
+  
+  int err = http.post(resource, "application/json", data);
+  if(err != 0) {
+    SERIALMON.println(F("failed to connect"));
+    delay(10000);
+    return;
+  }
+
+...
+```
+
+Final code:
+
+```cpp
+#include <Arduino.h>
+#include <SoftwareSerial.h>
+
+SoftwareSerial SIM(5,6);
+
+#define TINY_GSM_USE_GPRS true
+
+const char apn[]        = "YourAPN";
+const char gprsUser[]   = "";
+const char gprsPass[]   = "";
+
+const char server[]     = "ovor.maesalab.net";
+const char resource[]   = "data-lake?x-device-key=$YOUR_DEVICE_KEY";
+const char port         = 80;
+
+#include <TinyGsmClient.h>
+#include <ArduinoHttpClient.h>
+
+TinyGsm         modem(SIM);
+
+TinyGsmClient   client(modem);
+HttpClient      http(client, server, port);
+
+void setup() {
+  SERIALMON.begin(9600);
+  delay(10);
+  
+  SIM.begin(19200);
+  delay(6000);
+
+  SERIALMON.println("Initializing modem...");
+  modem.init();
+}
+
+void loop() {
+
+  if (!modem.isNetworkConnected()) {
+    SERIALMON.print("Waiting for network...");
+    if (!modem.waitForNetwork()) {
+      SERIALMON.println("fail");
+      delay(10000);
+      return true;
+    }
+    SERIALMON.println("success");
+  }
+
+  if (!modem.isGprsConnected()) {
+    SERIALMON.print(F("Connecting to "));
+    SERIALMON.print(apn);
+    if (!modem.gprsConnect(apn, gprsUser, gprsPass)) {
+      SERIALMON.println(" fail");
+      delay(10000);
+      return true;
+    }
+    SERIALMON.println(" success");
+    IPAddress local = modem.localIP();
+    SERIALMON.print("Local IP:");
+    SERIALMON.println(local);
+  }
+  
+  String  data = "{";
+          data +=   "\"data\": {";
+          data +=     "\"current\":"; data += 0.3; data += ",";
+          data +=     "\"voltage\":"; data += 12;
+          data +=   "}";
+          data += "}";
+
+  int err = http.post(resource, "application/json", data);
+  if(err != 0) {
+    SERIALMON.println(F("failed to connect"));
+    delay(10000);
+    return;
+  }
+
+  int status = http.responseStatusCode();
+  SERIALMON.print(F("Response status code: "));
+  SERIALMON.println(status);
+
+}
+```
+
+
 # Authentication
 
 ## HTTP
